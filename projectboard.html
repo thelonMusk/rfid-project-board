@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RFID Attendance System — Project Board</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e12;
+    --surface: #16161d;
+    --card: #1e1e28;
+    --card-hover: #252532;
+    --border: #2a2a3a;
+    --accent: #7b6ef6;
+    --accent2: #f97316;
+    --accent3: #22d3ee;
+    --accent4: #4ade80;
+    --accent5: #fb7185;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --tag: #2d2d40;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.1rem;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .logo-dot {
+    width: 10px; height: 10px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 12px var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(0.8); }
+  }
+
+  .header-meta {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .progress-pill {
+    background: var(--tag);
+    border: 1px solid var(--border);
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    color: var(--accent4);
+  }
+
+  /* BOARD TITLE */
+  .board-title {
+    padding: 2rem 2rem 1rem;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .board-title h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+
+  .board-title h1 span {
+    color: var(--accent);
+  }
+
+  .board-subtitle {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 0.4rem;
+  }
+
+  .filter-bar {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .filter-btn {
+    background: var(--tag);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 0.3rem 0.75rem;
+    border-radius: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .filter-btn:hover, .filter-btn.active {
+    border-color: var(--accent);
+    color: var(--text);
+    background: rgba(123,110,246,0.1);
+  }
+
+  /* BOARD */
+  .board {
+    display: flex;
+    gap: 1rem;
+    padding: 1rem 2rem 3rem;
+    overflow-x: auto;
+    align-items: flex-start;
+    min-height: calc(100vh - 140px);
+  }
+
+  .board::-webkit-scrollbar { height: 6px; }
+  .board::-webkit-scrollbar-track { background: var(--bg); }
+  .board::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* LIST */
+  .list {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: 300px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 160px);
+    transition: opacity 0.2s;
+  }
+
+  .list.filtered-out {
+    opacity: 0.2;
+    pointer-events: none;
+  }
+
+  .list-header {
+    padding: 1rem 1rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-shrink: 0;
+  }
+
+  .list-accent {
+    width: 3px;
+    height: 22px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .list-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    flex: 1;
+  }
+
+  .list-count {
+    background: var(--tag);
+    color: var(--muted);
+    font-size: 0.65rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 10px;
+  }
+
+  .list-body {
+    padding: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .list-body::-webkit-scrollbar { width: 3px; }
+  .list-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* CARD */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.85rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .card:hover {
+    background: var(--card-hover);
+    border-color: var(--accent);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+
+  .card:hover::before { opacity: 1; }
+
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin-bottom: 0.5rem;
+  }
+
+  .card-checklist-preview {
+    font-size: 0.68rem;
+    color: var(--muted);
+    margin-bottom: 0.6rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .checklist-bar-wrap {
+    background: var(--border);
+    height: 3px;
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 0.6rem;
+  }
+
+  .checklist-bar {
+    height: 100%;
+    background: var(--accent4);
+    border-radius: 2px;
+    transition: width 0.3s ease;
+  }
+
+  .checklist-bar.partial { background: var(--accent); }
+  .checklist-bar.done { background: var(--accent4); }
+
+  .card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .card-tags {
+    display: flex;
+    gap: 0.3rem;
+    flex-wrap: wrap;
+  }
+
+  .tag {
+    font-size: 0.6rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    background: var(--tag);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  .tag.as91900 { color: #f97316; border-color: rgba(249,115,22,0.3); background: rgba(249,115,22,0.1); }
+  .tag.as91906 { color: #7b6ef6; border-color: rgba(123,110,246,0.3); background: rgba(123,110,246,0.1); }
+  .tag.as91903 { color: #22d3ee; border-color: rgba(34,211,238,0.3); background: rgba(34,211,238,0.1); }
+  .tag.as91907 { color: #4ade80; border-color: rgba(74,222,128,0.3); background: rgba(74,222,128,0.1); }
+
+  .card-expand-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 0.8rem;
+    padding: 0.1rem;
+    transition: color 0.15s;
+    flex-shrink: 0;
+  }
+
+  .card-expand-btn:hover { color: var(--text); }
+
+  /* CHECKLIST EXPANDED */
+  .checklist-expanded {
+    display: none;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .checklist-expanded.open { display: block; }
+
+  .checklist-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.3rem 0;
+    cursor: pointer;
+  }
+
+  .checklist-item:hover .check-label { color: var(--text); }
+
+  .check-box {
+    width: 14px; height: 14px;
+    border: 1.5px solid var(--muted);
+    border-radius: 3px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .check-box.checked {
+    background: var(--accent4);
+    border-color: var(--accent4);
+  }
+
+  .check-box.checked::after {
+    content: '✓';
+    font-size: 0.55rem;
+    color: #000;
+    font-weight: bold;
+  }
+
+  .check-label {
+    font-size: 0.7rem;
+    color: var(--muted);
+    line-height: 1.4;
+    transition: color 0.15s;
+  }
+
+  .check-label.done {
+    text-decoration: line-through;
+    opacity: 0.5;
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    backdrop-filter: blur(4px);
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 520px;
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: 2rem;
+    position: relative;
+    animation: slideUp 0.2s ease;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 1rem; right: 1rem;
+    background: var(--tag);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    width: 30px; height: 30px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+
+  .modal-close:hover { color: var(--text); border-color: var(--accent); }
+
+  .modal-list-label {
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.5rem;
+  }
+
+  .modal-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    margin-bottom: 1.5rem;
+  }
+
+  .modal-section-title {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .modal-section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .modal-progress {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .modal-progress-bar-wrap {
+    flex: 1;
+    background: var(--border);
+    height: 6px;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .modal-progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    border-radius: 3px;
+    transition: width 0.3s;
+  }
+
+  .modal-progress-text {
+    font-size: 0.7rem;
+    color: var(--accent3);
+    flex-shrink: 0;
+  }
+
+  .modal-checklist-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+
+  .modal-checklist-item:hover { background: var(--card); }
+
+  .modal-check-box {
+    width: 18px; height: 18px;
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-check-box.checked {
+    background: var(--accent4);
+    border-color: var(--accent4);
+  }
+
+  .modal-check-box.checked::after {
+    content: '✓';
+    font-size: 0.7rem;
+    color: #000;
+    font-weight: bold;
+  }
+
+  .modal-check-label {
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: var(--text);
+    transition: all 0.15s;
+  }
+
+  .modal-check-label.done {
+    text-decoration: line-through;
+    color: var(--muted);
+  }
+
+  /* SCROLLBAR */
+  .modal::-webkit-scrollbar { width: 4px; }
+  .modal::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* STATUS BADGE */
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.65rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--tag);
+    color: var(--muted);
+    margin-bottom: 1.5rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .status-badge:hover { border-color: var(--accent); color: var(--text); }
+  .status-badge .dot { width: 6px; height: 6px; border-radius: 50%; }
+
+  /* OVERVIEW STRIP */
+  .overview-strip {
+    display: flex;
+    gap: 1rem;
+    padding: 0.5rem 2rem 1rem;
+    overflow-x: auto;
+  }
+
+  .overview-strip::-webkit-scrollbar { display: none; }
+
+  .stat-pill {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.6rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-shrink: 0;
+  }
+
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--accent);
+  }
+
+  .stat-label {
+    font-size: 0.65rem;
+    color: var(--muted);
+    line-height: 1.3;
+  }
+
+  /* ADD CARD BTN */
+  .add-card-btn {
+    margin: 0 0.75rem 0.75rem;
+    background: none;
+    border: 1px dashed var(--border);
+    color: var(--muted);
+    width: calc(100% - 1.5rem);
+    padding: 0.5rem;
+    border-radius: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+
+  .add-card-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .add-card-form { margin: 0 0.75rem 0.75rem; display: flex; flex-direction: column; gap: 0; }
+  .add-card-input { background: var(--card); border: 1px solid var(--accent); color: var(--text); padding: 0.5rem 0.6rem; border-radius: 6px; font-family: "DM Mono", monospace; font-size: 0.75rem; outline: none; width: 100%; }
+  .add-card-confirm { background: var(--accent); border: none; color: #fff; padding: 0.35rem 0.75rem; border-radius: 6px; font-family: "DM Mono", monospace; font-size: 0.7rem; cursor: pointer; flex: 1; transition: opacity 0.15s; }
+  .add-card-confirm:hover { opacity: 0.85; }
+  .add-card-cancel { background: var(--tag); border: 1px solid var(--border); color: var(--muted); padding: 0.35rem 0.75rem; border-radius: 6px; font-family: "DM Mono", monospace; font-size: 0.7rem; cursor: pointer; transition: all 0.15s; }
+  .add-card-cancel:hover { color: var(--text); border-color: var(--muted); }
+  .card-del-btn { background: none; border: none; color: transparent; font-size: 0.65rem; cursor: pointer; padding: 0.1rem 0.2rem; border-radius: 3px; flex-shrink: 0; transition: all 0.15s; line-height: 1; }
+  .card:hover .card-del-btn { color: var(--muted); }
+  .card-del-btn:hover { color: var(--accent5) !important; background: rgba(251,113,133,0.15); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    RFID ATTENDANCE — PROJECT BOARD
+  </div>
+  <div class="header-meta">
+    <div class="progress-pill" id="global-progress">Loading…</div>
+    <span style="color:var(--border)">|</span>
+    <span>NZ Digitech Y13</span>
+  </div>
+</header>
+
+<div class="board-title">
+  <div>
+    <h1>Project <span>Board</span></h1>
+    <div class="board-subtitle">Systems Engineering Decomposition — RFID Attendance System</div>
+  </div>
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="filterList('all',this)">All</button>
+    <button class="filter-btn" onclick="filterList('AS91900',this)">AS91900</button>
+    <button class="filter-btn" onclick="filterList('AS91906',this)">AS91906</button>
+    <button class="filter-btn" onclick="filterList('AS91903',this)">AS91903</button>
+    <button class="filter-btn" onclick="filterList('AS91907',this)">AS91907</button>
+  </div>
+</div>
+
+<div class="overview-strip" id="overview-strip"></div>
+
+<div class="board" id="board"></div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal-content">
+    <button class="modal-close" onclick="closeModalDirect()">✕</button>
+    <div class="modal-list-label" id="modal-list-name"></div>
+    <div class="modal-title" id="modal-title"></div>
+    <div id="modal-status-area"></div>
+    <div class="modal-progress">
+      <div class="modal-progress-bar-wrap">
+        <div class="modal-progress-bar" id="modal-progress-bar"></div>
+      </div>
+      <div class="modal-progress-text" id="modal-progress-text"></div>
+    </div>
+    <div class="modal-section-title">Checklist</div>
+    <div id="modal-checklist"></div>
+  </div>
+</div>
+
+<script>
+const LIST_COLORS = [
+  '#7b6ef6','#f97316','#22d3ee','#4ade80',
+  '#fb7185','#facc15','#a78bfa','#34d399',
+  '#60a5fa','#f472b6','#fbbf24'
+];
+
+const LIST_TAG_INDICES = { 1: ['AS91900'], 5: ['AS91906'], 7: ['AS91903'], 9: ['AS91907'] };
+const STATUSES = ['To Do','In Progress','Review','Done'];
+const statusColors = { 'To Do': '#6b6b80', 'In Progress': '#f97316', 'Review': '#22d3ee', 'Done': '#4ade80' };
+
+// ── BASE DATA ────────────────────────────────────────────────
+const BASE_DATA = [
+  { list: 'LIST 1 — Project Foundation', cards: [
+    { title: 'Define Problem Statement', checks: ['Identify weaknesses of current attendance system','Document examples of incorrect attendance','Interview students about attendance issues','Interview teachers about attendance workflow','Summarise main pain points'] },
+    { title: 'Define Project Goal', checks: ['Describe desired system outcome','Define expected benefits','Define system boundaries'] },
+    { title: 'Define Stakeholders', checks: ['Identify students','Identify teachers','Identify administration','Identify IT department','Identify privacy stakeholders'] },
+    { title: 'Define System Scope', checks: ['Define what the system will do','Define what the system will NOT do','Identify hardware boundaries','Identify software boundaries'] },
+    { title: 'Define Success Criteria', checks: ['Attendance accuracy improvement','Real-time feedback','Low latency scan','Usability for teachers','Privacy protection'] },
+  ]},
+  { list: 'LIST 2 — Inquiry Research', cards: [
+    { title: 'Research Existing Attendance Systems', checks: ['Manual attendance systems','Digital roll marking systems','RFID attendance systems','University attendance technologies'] },
+    { title: 'Research RFID Technology', checks: ['RFID fundamentals','RFID frequencies','NFC vs RFID','RFID reader compatibility','UID extraction'] },
+    { title: 'Research School Card Technology', checks: ['Determine card frequency','Determine chip type','Test UID readability','Document limitations'] },
+    { title: 'Research Privacy Implications', checks: ['Student tracking concerns','Ethical monitoring boundaries','Data minimisation'] },
+    { title: 'Research Legal Requirements', checks: ['NZ Privacy Act overview','School data protection policies','Student data storage guidelines'] },
+    { title: 'Research System Scalability', checks: ['Simultaneous device requests','Server load handling','Database scaling'] },
+  ]},
+  { list: 'LIST 3 — Stakeholder Analysis', cards: [
+    { title: 'Student Stakeholder Analysis', checks: ['Identify student needs','Identify student concerns','Identify usability expectations'] },
+    { title: 'Teacher Stakeholder Analysis', checks: ['Teacher attendance workflow','Administrative burden','Desired dashboard features'] },
+    { title: 'Administration Stakeholder Analysis', checks: ['Data reporting needs','Attendance policy requirements','Operational constraints'] },
+    { title: 'IT Stakeholder Analysis', checks: ['Network infrastructure','Security policies','Hardware deployment constraints'] },
+  ]},
+  { list: 'LIST 4 — System Architecture', cards: [
+    { title: 'Define System Architecture', checks: ['Hardware layer','Network layer','Backend layer','Database layer','Interface layer'] },
+    { title: 'Design Data Flow', checks: ['Card tap','UID extraction','API request','Database update','Dashboard refresh'] },
+    { title: 'Define System Components', checks: ['RFID reader device','API server','Database','Web interfaces'] },
+    { title: 'Define Device Behaviour', checks: ['Scan card','Send UID','Receive response','Display result'] },
+    { title: 'Define State Logic', checks: ['Not yet present','Present','Temporarily away','Returned'] },
+  ]},
+  { list: 'LIST 5 — Hardware Development', cards: [
+    { title: 'Select RFID Reader Module', checks: ['Compare RC522','Compare PN532','Evaluate compatibility','Choose module'] },
+    { title: 'Select Microcontroller', checks: ['Compare ESP32','Compare Pico W','Evaluate WiFi capability','Choose platform'] },
+    { title: 'Prototype Hardware Circuit', checks: ['Connect RFID reader','Connect display','Connect buzzer','Test wiring'] },
+    { title: 'Build Reader Firmware', checks: ['Implement scan loop','Extract UID','Print debug output'] },
+    { title: 'Implement Network Communication', checks: ['Configure WiFi','Send HTTP request','Handle response'] },
+    { title: 'Build Reader Feedback System', checks: ['Display success message','Display error message','Trigger buzzer'] },
+  ]},
+  { list: 'LIST 6 — Backend Development', cards: [
+    { title: 'Setup Backend Environment', checks: ['Create project repository','Setup server framework','Configure development environment'] },
+    { title: 'Design API Structure', checks: ['Attendance endpoint','Student endpoint','Teacher endpoint','Admin endpoint'] },
+    { title: 'Implement Attendance Endpoint', checks: ['Receive UID','Validate request','Query database'] },
+    { title: 'Implement Attendance Logic', checks: ['Determine student state','Update attendance status','Calculate absence duration'] },
+    { title: 'Implement Authentication', checks: ['Secure admin login','Secure teacher login','Protect API endpoints'] },
+    { title: 'Implement Error Handling', checks: ['Handle invalid UID','Handle server errors','Handle duplicate scans'] },
+  ]},
+  { list: 'LIST 7 — Database Development', cards: [
+    { title: 'Design Database Schema', checks: ['Students table','Attendance records table','Classes table','Device table'] },
+    { title: 'Implement Database', checks: ['Create tables','Add relationships','Add constraints'] },
+    { title: 'Implement Data Validation', checks: ['Prevent duplicate scans','Validate timestamps','Validate class membership'] },
+  ]},
+  { list: 'LIST 8 — Frontend Development', cards: [
+    { title: 'Design Teacher Dashboard', checks: ['Attendance list','Away students','Absent students'] },
+    { title: 'Implement Dashboard UI', checks: ['Create layout','Display attendance data','Add real-time updates'] },
+    { title: 'Implement Student Portal', checks: ['Attendance history','Current attendance status'] },
+    { title: 'Implement Admin Panel', checks: ['Add student records','Assign RFID cards','Manage classes'] },
+  ]},
+  { list: 'LIST 9 — Testing', cards: [
+    { title: 'Hardware Testing', checks: ['RFID scan reliability','Device stability','WiFi connectivity'] },
+    { title: 'API Testing', checks: ['Endpoint responses','Data validation','Error handling'] },
+    { title: 'System Integration Testing', checks: ['End-to-end attendance flow','Database updates','Dashboard refresh'] },
+    { title: 'Usability Testing', checks: ['Student scan experience','Teacher dashboard usability'] },
+  ]},
+  { list: 'LIST 10 — Evaluation', cards: [
+    { title: 'Evaluate System Accuracy', checks: ['Compare with manual attendance','Identify discrepancies'] },
+    { title: 'Evaluate Usability', checks: ['Student feedback','Teacher feedback'] },
+    { title: 'Evaluate System Reliability', checks: ['Network stability','Device uptime'] },
+    { title: 'Evaluate Ethical Impact', checks: ['Privacy concerns','Monitoring limits'] },
+  ]},
+  { list: 'LIST 11 — Documentation', cards: [
+    { title: 'Record Design Decisions', checks: ['Hardware choices','Architecture choices'] },
+    { title: 'Record Iterations', checks: ['Prototype versions','Improvements made'] },
+    { title: 'Record Testing Evidence', checks: ['Screenshots','Logs','Test results'] },
+  ]},
+];
+
+// ── STATE ────────────────────────────────────────────────────
+// board = array of lists, each list has {title, cards:[{title,checks:[str],deleted:bool}]}
+// checks are stored per-card as booleans, status per-card
+let lists = [];       // live working data (base + user additions)
+let checkState = {};  // key: "li_ci_idx" => bool
+let statusState = {}; // key: "li_ci"     => string
+let currentModal = null; // {li, ci}
+
+const STORE_KEY_BOARD    = 'rfid_board_v2';
+const STORE_KEY_CHECKS   = 'rfid_checks_v2';
+const STORE_KEY_STATUSES = 'rfid_statuses_v2';
+
+function loadState() {
+  try { lists        = JSON.parse(localStorage.getItem(STORE_KEY_BOARD))    || null; } catch(e){}
+  try { checkState   = JSON.parse(localStorage.getItem(STORE_KEY_CHECKS))   || {}; } catch(e){}
+  try { statusState  = JSON.parse(localStorage.getItem(STORE_KEY_STATUSES)) || {}; } catch(e){}
+  if (!lists) lists = JSON.parse(JSON.stringify(BASE_DATA)); // deep clone base on first load
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORE_KEY_BOARD,    JSON.stringify(lists));
+    localStorage.setItem(STORE_KEY_CHECKS,   JSON.stringify(checkState));
+    localStorage.setItem(STORE_KEY_STATUSES, JSON.stringify(statusState));
+  } catch(e) {}
+}
+
+function ck(li, ci, idx) { return `${li}_${ci}_${idx}`; }
+function sk(li, ci)       { return `${li}_${ci}`; }
+
+function isChecked(li, ci, idx) { return !!checkState[ck(li,ci,idx)]; }
+function toggleCheck(li, ci, idx) { checkState[ck(li,ci,idx)] = !checkState[ck(li,ci,idx)]; saveState(); }
+function getStatus(li, ci) { return statusState[sk(li,ci)] || 'To Do'; }
+function setStatus(li, ci, s) { statusState[sk(li,ci)] = s; saveState(); }
+
+function getProgress(li, ci) {
+  const card = lists[li].cards[ci];
+  if (!card || card.deleted) return { done:0, total:0 };
+  const total = card.checks.length;
+  const done  = card.checks.filter((_,idx) => isChecked(li,ci,idx)).length;
+  return { done, total };
+}
+
+// ── RENDER BOARD ─────────────────────────────────────────────
+function renderBoard() {
+  const boardEl = document.getElementById('board');
+  boardEl.innerHTML = '';
+  let totalCards=0, totalChecks=0, doneChecks=0;
+
+  lists.forEach((listData, li) => {
+    const color     = LIST_COLORS[li % LIST_COLORS.length];
+    const shortName = listData.list.replace(/LIST \d+ — /, '');
+    const listTags  = LIST_TAG_INDICES[li] || [];
+    const liveCards = listData.cards.filter(c => !c.deleted);
+
+    const listEl = document.createElement('div');
+    listEl.className = 'list';
+    listEl.dataset.listindex = li;
+    listEl.dataset.tags = listTags.join(',');
+
+    listEl.innerHTML = `
+      <div class="list-header">
+        <div class="list-accent" style="background:${color}"></div>
+        <div class="list-title" style="color:${color}">${shortName}</div>
+        <div class="list-count">${liveCards.length}</div>
+      </div>
+      <div class="list-body" id="list-body-${li}"></div>
+      <button class="add-card-btn" onclick="showAddCardForm(${li})">+ Add card</button>
+    `;
+
+    const body = listEl.querySelector(`#list-body-${li}`);
+
+    listData.cards.forEach((card, ci) => {
+      if (card.deleted) return;
+      totalCards++;
+      const prog = getProgress(li, ci);
+      totalChecks += prog.total;
+      doneChecks  += prog.done;
+      const pct    = prog.total ? Math.round(prog.done / prog.total * 100) : 0;
+      const status = getStatus(li, ci);
+      const tagHtml = listTags.map(t => `<span class="tag ${t.toLowerCase()}">${t}</span>`).join('');
+      const barClass = pct===100 ? 'done' : pct>0 ? 'partial' : '';
+
+      const cardEl = document.createElement('div');
+      cardEl.className = 'card';
+      cardEl.innerHTML = `
+        <div class="card-top-line" style="position:absolute;top:0;left:0;right:0;height:2px;background:${color};opacity:0;transition:opacity 0.15s"></div>
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:0.4rem;margin-bottom:0.5rem">
+          <div class="card-title" style="margin-bottom:0">${card.title}</div>
+          <button class="card-del-btn" onclick="deleteCard(event,${li},${ci})" title="Delete card">✕</button>
+        </div>
+        <div class="checklist-bar-wrap"><div class="checklist-bar ${barClass}" style="width:${pct}%"></div></div>
+        <div class="card-checklist-preview"><span>☑</span><span>${prog.done}/${prog.total} tasks</span></div>
+        <div class="card-footer">
+          <div class="card-tags">${tagHtml}<span class="tag" style="color:${statusColors[status]};border-color:${statusColors[status]}33;background:${statusColors[status]}11">${status}</span></div>
+        </div>
+      `;
+
+      cardEl.addEventListener('mouseenter', () => cardEl.querySelector('.card-top-line').style.opacity='1');
+      cardEl.addEventListener('mouseleave', () => cardEl.querySelector('.card-top-line').style.opacity='0');
+      cardEl.addEventListener('click', (e) => {
+        if (e.target.classList.contains('card-del-btn')) return;
+        openModal(li, ci, shortName, color);
+      });
+      body.appendChild(cardEl);
+    });
+
+    boardEl.appendChild(listEl);
+  });
+
+  // stats
+  const strip = document.getElementById('overview-strip');
+  strip.innerHTML = `
+    <div class="stat-pill"><div class="stat-num">${lists.length}</div><div class="stat-label">Lists</div></div>
+    <div class="stat-pill"><div class="stat-num">${totalCards}</div><div class="stat-label">Cards</div></div>
+    <div class="stat-pill"><div class="stat-num" style="color:var(--accent4)">${doneChecks}</div><div class="stat-label">Tasks Done</div></div>
+    <div class="stat-pill"><div class="stat-num" style="color:var(--muted)">${totalChecks-doneChecks}</div><div class="stat-label">Remaining</div></div>
+    <div class="stat-pill"><div class="stat-num" style="color:var(--accent3)">${totalChecks?Math.round(doneChecks/totalChecks*100):0}%</div><div class="stat-label">Complete</div></div>
+  `;
+  document.getElementById('global-progress').textContent = `${totalChecks?Math.round(doneChecks/totalChecks*100):0}% complete`;
+}
+
+// ── ADD CARD ──────────────────────────────────────────────────
+function showAddCardForm(li) {
+  document.querySelectorAll('.add-card-form').forEach(f => f.remove());
+  document.querySelectorAll('.add-card-btn').forEach(b => b.style.display='');
+  const listEl = document.querySelector('.list[data-listindex="'+li+'"]');
+  const addBtn = listEl.querySelector('.add-card-btn');
+  addBtn.style.display = 'none';
+  const form = document.createElement('div');
+  form.className = 'add-card-form';
+  var inp = document.createElement('input');
+  inp.className = 'add-card-input';
+  inp.id = 'new-card-title-' + li;
+  inp.type = 'text';
+  inp.placeholder = 'Card title...';
+  inp.setAttribute('autocomplete','off');
+  var btnRow = document.createElement('div');
+  btnRow.style.cssText = 'display:flex;gap:0.4rem;margin-top:0.5rem';
+  var confirmBtn = document.createElement('button');
+  confirmBtn.className = 'add-card-confirm';
+  confirmBtn.textContent = 'Add Card';
+  confirmBtn.addEventListener('click', function() { confirmAddCard(li); });
+  var cancelBtn2 = document.createElement('button');
+  cancelBtn2.className = 'add-card-cancel';
+  cancelBtn2.textContent = 'Cancel';
+  cancelBtn2.addEventListener('click', function() { cancelAddCard(li); });
+  btnRow.appendChild(confirmBtn);
+  btnRow.appendChild(cancelBtn2);
+  form.appendChild(inp);
+  form.appendChild(btnRow)
+  listEl.insertBefore(form, addBtn);
+  inp.focus();
+  inp.addEventListener('keydown', function(e) {
+    if (e.key==='Enter') confirmAddCard(li);
+    if (e.key==='Escape') cancelAddCard(li);
+  });
+}
+
+function confirmAddCard(li) {
+  var titleInput = document.getElementById('new-card-title-'+li);
+  const title = titleInput ? titleInput.value.trim() : '';
+  if (!title) { if(titleInput) titleInput.focus(); return; }
+  lists[li].cards.push({ title: title, checks: [] });
+  saveState();
+  cancelAddCard(li);
+  renderBoard();
+}
+
+function cancelAddCard(li) {
+  const listEl = document.querySelector('.list[data-listindex="'+li+'"]');
+  if (!listEl) return;
+  const form = listEl.querySelector('.add-card-form');
+  if (form) form.remove();
+  const btn = listEl.querySelector('.add-card-btn');
+  if (btn) btn.style.display = '';
+}
+
+// ── DELETE CARD ───────────────────────────────────────────────
+function deleteCard(e, li, ci) {
+  e.stopPropagation();
+  if (!confirm('Delete card "' + lists[li].cards[ci].title + '"?')) return;
+  lists[li].cards[ci].deleted = true;
+  saveState();
+  renderBoard();
+}
+
+// ── MODAL ─────────────────────────────────────────────────────
+function openModal(li, ci, listName, color) {
+  currentModal = { li: li, ci: ci, listName: listName, color: color };
+  renderModal();
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function renderModal() {
+  if (!currentModal) return;
+  var li = currentModal.li, ci = currentModal.ci;
+  var card   = lists[li].cards[ci];
+  var prog   = getProgress(li, ci);
+  var pct    = prog.total ? Math.round(prog.done / prog.total * 100) : 0;
+  var status = getStatus(li, ci);
+
+  document.getElementById('modal-list-name').textContent = currentModal.listName;
+  document.getElementById('modal-title').textContent     = card.title;
+
+  // Status buttons - use createElement to avoid quote issues
+  var statusArea = document.getElementById('modal-status-area');
+  statusArea.innerHTML = '';
+  STATUSES.forEach(function(s) {
+    var btn = document.createElement('button');
+    btn.textContent = s;
+    btn.style.cssText = 'padding:0.25rem 0.75rem;border-radius:6px;font-family:monospace;font-size:0.65rem;cursor:pointer;margin:0 0.3rem 1rem 0;transition:all 0.15s;';
+    if (s === status) {
+      btn.style.background = statusColors[s] + '22';
+      btn.style.border     = '1px solid ' + statusColors[s];
+      btn.style.color      = statusColors[s];
+    } else {
+      btn.style.background = 'var(--tag)';
+      btn.style.border     = '1px solid var(--border)';
+      btn.style.color      = 'var(--muted)';
+    }
+    btn.addEventListener('click', function() { changeStatus(s); });
+    statusArea.appendChild(btn);
+  });
+
+  document.getElementById('modal-progress-bar').style.width = pct + '%';
+  document.getElementById('modal-progress-text').textContent = prog.done + '/' + prog.total + ' - ' + pct + '%';
+
+  // Checklist items - use createElement
+  var checklistEl = document.getElementById('modal-checklist');
+  checklistEl.innerHTML = '';
+
+  card.checks.forEach(function(c, idx) {
+    var checked = isChecked(li, ci, idx);
+    var row = document.createElement('div');
+    row.className = 'modal-checklist-item';
+    row.style.cssText = 'display:flex;align-items:flex-start;gap:0.75rem;padding:0.5rem 0.75rem;border-radius:6px;cursor:pointer;transition:background 0.1s';
+    row.addEventListener('mouseover', function(){ row.style.background='var(--card)'; });
+    row.addEventListener('mouseout',  function(){ row.style.background=''; });
+
+    var box = document.createElement('div');
+    box.className = 'modal-check-box' + (checked ? ' checked' : '');
+    box.style.cssText = 'width:18px;height:18px;border:1.5px solid var(--border);border-radius:4px;flex-shrink:0;margin-top:1px;transition:all 0.15s;display:flex;align-items:center;justify-content:center;';
+    if (checked) { box.style.background = 'var(--accent4)'; box.style.borderColor = 'var(--accent4)'; box.textContent = '\u2713'; box.style.fontSize = '0.7rem'; box.style.color = '#000'; box.style.fontWeight = 'bold'; }
+
+    var label = document.createElement('div');
+    label.className = 'modal-check-label' + (checked ? ' done' : '');
+    label.textContent = c;
+    label.style.cssText = 'font-size:0.8rem;line-height:1.5;flex:1;color:var(--text)';
+    if (checked) { label.style.textDecoration = 'line-through'; label.style.color = 'var(--muted)'; }
+
+    var delBtn = document.createElement('button');
+    delBtn.textContent = '\u2715';
+    delBtn.title = 'Remove item';
+    delBtn.style.cssText = 'margin-left:auto;background:none;border:none;color:var(--muted);cursor:pointer;font-size:0.75rem;padding:0 0.25rem;flex-shrink:0;';
+    delBtn.addEventListener('click', function(e) { e.stopPropagation(); deleteCheckItem(idx); });
+
+    row.addEventListener('click', function() { toggleModalCheck(idx); });
+    row.appendChild(box);
+    row.appendChild(label);
+    row.appendChild(delBtn);
+    checklistEl.appendChild(row);
+  });
+
+  // Add new checklist item row
+  var addRow = document.createElement('div');
+  addRow.style.cssText = 'display:flex;gap:0.5rem;margin-top:0.75rem;padding-top:0.75rem;border-top:1px solid var(--border)';
+  var newInput = document.createElement('input');
+  newInput.id = 'new-check-input';
+  newInput.type = 'text';
+  newInput.placeholder = 'Add a checklist item...';
+  newInput.style.cssText = 'flex:1;background:var(--card);border:1px solid var(--border);color:var(--text);padding:0.4rem 0.6rem;border-radius:6px;font-family:monospace;font-size:0.72rem;outline:none';
+  newInput.addEventListener('keydown', function(e) { if (e.key === 'Enter') addCheckItem(); });
+  newInput.addEventListener('focus', function() { newInput.style.borderColor = 'var(--accent)'; });
+  newInput.addEventListener('blur',  function() { newInput.style.borderColor = 'var(--border)'; });
+  var addBtn = document.createElement('button');
+  addBtn.textContent = 'Add';
+  addBtn.style.cssText = 'background:var(--accent);border:none;color:#fff;padding:0.4rem 0.75rem;border-radius:6px;font-family:monospace;font-size:0.72rem;cursor:pointer';
+  addBtn.addEventListener('click', addCheckItem);
+  addRow.appendChild(newInput);
+  addRow.appendChild(addBtn);
+  checklistEl.appendChild(addRow);
+}
+
+function toggleModalCheck(idx) {
+  toggleCheck(currentModal.li, currentModal.ci, idx);
+  renderModal();
+  renderBoard();
+}
+
+function addCheckItem() {
+  var input = document.getElementById('new-check-input');
+  var text  = input ? input.value.trim() : '';
+  if (!text) { if(input) input.focus(); return; }
+  lists[currentModal.li].cards[currentModal.ci].checks.push(text);
+  saveState();
+  renderModal();
+  renderBoard();
+}
+
+function deleteCheckItem(idx) {
+  var li = currentModal.li, ci = currentModal.ci;
+  lists[li].cards[ci].checks.splice(idx, 1);
+  var newCheckState = {};
+  Object.keys(checkState).forEach(function(k) {
+    var prefix = li + '_' + ci + '_';
+    if (k.indexOf(prefix) === 0) {
+      var i = parseInt(k.replace(prefix, ''));
+      if (i < idx) newCheckState[k] = checkState[k];
+      else if (i > idx) newCheckState[prefix + (i-1)] = checkState[k];
+    } else {
+      newCheckState[k] = checkState[k];
+    }
+  });
+  checkState = newCheckState;
+  saveState();
+  renderModal();
+  renderBoard();
+}
+
+function changeStatus(s) {
+  setStatus(currentModal.li, currentModal.ci, s);
+  renderModal();
+  renderBoard();
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModalDirect();
+}
+
+function closeModalDirect() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  currentModal = null;
+}
+
+// ── FILTER ────────────────────────────────────────────────────
+function filterList(tag, btn) {
+  document.querySelectorAll('.filter-btn').forEach(function(b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+  document.querySelectorAll('.list').forEach(function(el) {
+    if (tag === 'all') { el.classList.remove('filtered-out'); return; }
+    var tags = el.dataset.tags || '';
+    el.classList.toggle('filtered-out', tags.indexOf(tag) === -1);
+  });
+}
+
+// ── INIT ──────────────────────────────────────────────────────
+loadState();
+renderBoard();
+</script>
+</body>
+</html>
